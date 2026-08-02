@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Planner</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg: #0f141d;
+  --bg-soft: #141b26;
+  --panel: #171f2c;
+  --card: #1d2735;
+  --card-hover: #23304290;
+  --border: #2b3648;
+  --ink: #eee7d8;
+  --ink-dim: #90a0b5;
+  --ink-faint: #5a6b82;
+  --gold: #d9a35a;
+  --coral: #e2664f;
+  --teal: #5aa89a;
+  --violet: #9a86c9;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background: var(--bg);
+  background-image:
+    radial-gradient(circle at 15% 8%, rgba(217,163,90,0.06), transparent 40%),
+    radial-gradient(circle at 85% 92%, rgba(90,168,154,0.06), transparent 40%);
+  color: var(--ink);
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar{height:8px; width:8px;}
+::-webkit-scrollbar-thumb{background:var(--border); border-radius:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+.app{max-width:1400px; margin:0 auto; padding:28px 24px 60px;}
+
+/* Header */
+.header{
+  display:flex; align-items:flex-end; justify-content:space-between; gap:20px;
+  margin-bottom:28px; flex-wrap:wrap;
+}
+.header-left{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold);
+  font-weight:600; display:flex; align-items:center; gap:8px;
+}
+.eyebrow::before{content:'✦'; font-size:11px;}
+#tripTitle{
+  font-family:'Fraunces', serif; font-weight:600; font-size:38px; color:var(--ink);
+  background:transparent; border:none; outline:none; padding:2px 0; max-width:600px;
+  border-bottom:1px solid transparent;
+}
+#tripTitle:hover, #tripTitle:focus{border-bottom:1px dashed var(--border);}
+.subtitle{color:var(--ink-dim); font-size:13.5px;}
+.header-actions{display:flex; gap:10px;}
+.btn{
+  font-family:'Inter',sans-serif; font-size:13.5px; font-weight:600; cursor:pointer;
+  padding:10px 16px; border-radius:999px; border:1px solid var(--border);
+  background:var(--panel); color:var(--ink); transition:all .15s ease;
+  display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+}
+.btn:hover{border-color:var(--gold); color:var(--gold); transform:translateY(-1px);}
+.btn.primary{background:var(--gold); color:#1a1408; border-color:var(--gold);}
+.btn.primary:hover{background:#e4b26e; color:#1a1408;}
+.btn.ghost{background:transparent;}
+.btn.small{padding:6px 12px; font-size:12px;}
+.btn.danger:hover{border-color:var(--coral); color:var(--coral);}
+
+/* Layout */
+.board{
+  display:grid; grid-template-columns: 320px 1fr; gap:22px; align-items:start;
+}
+@media (max-width: 880px){ .board{grid-template-columns: 1fr;} }
+
+/* Idea panel */
+.panel{
+  background:var(--panel); border:1px solid var(--border); border-radius: var(--radius);
+  padding:20px; position:relative; min-height:340px;
+}
+.panel-title{
+  font-family:'Fraunces', serif; font-size:16px; font-weight:600; color:var(--ink);
+  margin:0 0 4px; display:flex; align-items:center; gap:8px;
+}
+.panel-sub{font-size:12px; color:var(--ink-faint); margin:0 0 18px;}
+.hub{
+  width:86px; height:86px; border-radius:50%; margin:6px auto 22px;
+  background: radial-gradient(circle at 35% 30%, #2a3550, #171f2c 70%);
+  border:1.5px solid var(--gold);
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  font-family:'Fraunces',serif; font-size:12.5px; font-weight:600; letter-spacing:.04em;
+  color:var(--gold); position:relative; z-index:2;
+  box-shadow: 0 0 0 6px rgba(217,163,90,0.06);
+}
+#linesLayer{position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:1;}
+#linesLayer path{stroke:var(--border); stroke-width:1.4; fill:none; stroke-dasharray:3 4;}
+.bubbles{
+  position:relative; z-index:2; display:flex; flex-wrap:wrap; gap:14px 12px;
+  justify-content:center; padding-bottom:6px;
+}
+.pool-empty{
+  text-align:center; color:var(--ink-faint); font-size:12.5px; padding:20px 10px;
+  border:1px dashed var(--border); border-radius:var(--radius-sm); position:relative; z-index:2;
+}
+
+/* Cards (idea bubbles + itinerary cards share base) */
+.card{
+  background:var(--card); border:1px solid var(--border); border-radius: 13px;
+  width:210px; overflow:hidden; cursor:grab; user-select:none; touch-action:none;
+  transition:border-color .15s ease, box-shadow .15s ease;
+  position:relative; border-left:3px solid var(--tag-color, var(--gold));
+}
+.card:hover{border-color:#3a4863;}
+.card.dragging-source{opacity:.35;}
+.card-img{
+  width:100%; height:96px; object-fit:cover; display:block; background:#111826;
+}
+.card-noimg{
+  width:100%; height:96px; display:flex; align-items:center; justify-content:center;
+  font-size:26px; background:linear-gradient(135deg,#1a2333,#222d40); color:var(--ink-faint);
+}
+.card-body{padding:10px 11px 11px;}
+.card-tag{
+  font-size:10px; letter-spacing:.06em; text-transform:uppercase; font-weight:700;
+  color:var(--tag-color, var(--gold)); margin-bottom:3px; display:flex; align-items:center; gap:4px;
+}
+.card-name{font-size:13.5px; font-weight:600; line-height:1.25; margin:0 0 3px; color:var(--ink);}
+.card-note{font-size:11.5px; color:var(--ink-dim); line-height:1.35; max-height:32px; overflow:hidden;}
+.card-links{display:flex; gap:6px; margin-top:8px;}
+.card-links .card-btn{
+  position:static; width:auto; height:auto; border-radius:7px; background:var(--bg-soft);
+  border:1px solid var(--border); padding:4px 8px; font-size:11.5px; opacity:1; color:var(--ink-dim);
+}
+.card-links .card-btn:hover{background:var(--card-hover); color:var(--gold); border-color:var(--gold);}
+.card-actions{
+  position:absolute; top:6px; right:6px; display:flex; gap:4px; opacity:0; transition:opacity .12s;
+}
+.card:hover .card-actions{opacity:1;}
+.card-btn{
+  width:22px; height:22px; border-radius:50%; border:none; background:rgba(10,14,20,0.72);
+  color:var(--ink); font-size:11px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  backdrop-filter:blur(2px);
+}
+.card-btn:hover{background:var(--coral); color:#1a0f0c;}
+
+/* pool bubble slight organic rotation */
+.bubbles .card:nth-child(3n+1){transform:rotate(-1.1deg);}
+.bubbles .card:nth-child(3n+2){transform:rotate(0.9deg);}
+.bubbles .card:nth-child(3n){transform:rotate(-0.4deg);}
+.bubbles .card:hover{transform:rotate(0deg) translateY(-2px);}
+
+/* Itinerary lanes */
+.lanes-wrap{overflow-x:auto; padding-bottom:10px;}
+.lanes{display:flex; gap:16px; min-height:400px;}
+.lane{
+  background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+  width:236px; min-width:236px; padding:14px; display:flex; flex-direction:column; gap:10px;
+  transition: background .15s ease, border-color .15s ease;
+}
+.lane.drag-over{border-color:var(--gold); background:#1c2334;}
+.lane-header{display:flex; align-items:flex-start; justify-content:space-between; gap:6px;}
+.lane-date{
+  font-family:'Fraunces',serif; font-weight:600; font-size:15px; color:var(--ink); line-height:1.15;
+}
+.lane-weekday{font-size:10.5px; color:var(--gold); text-transform:uppercase; letter-spacing:.08em; margin-bottom:2px; display:block;}
+.lane-remove{
+  background:none; border:none; color:var(--ink-faint); cursor:pointer; font-size:13px; padding:2px 4px; border-radius:6px;
+}
+.lane-remove:hover{color:var(--coral);}
+.lane-list{display:flex; flex-direction:column; gap:10px; min-height:60px; flex:1;}
+.lane-list .card{width:100%; cursor:grab;}
+.lane-empty{
+  flex:1; border:1px dashed var(--border); border-radius:var(--radius-sm); min-height:80px;
+  display:flex; align-items:center; justify-content:center; color:var(--ink-faint); font-size:11.5px;
+  text-align:center; padding:10px;
+}
+.add-lane{
+  width:170px; min-width:170px; border:1.5px dashed var(--border); border-radius:var(--radius);
+  display:flex; align-items:center; justify-content:center; color:var(--ink-faint);
+  cursor:pointer; font-size:13px; font-weight:600; gap:6px; background:transparent;
+  transition:all .15s ease;
+}
+.add-lane:hover{border-color:var(--gold); color:var(--gold);}
+
+/* Ghost drag element */
+.ghost{
+  position:fixed; z-index:999; pointer-events:none; opacity:.95;
+  box-shadow:0 14px 30px rgba(0,0,0,0.45); transform:rotate(-2deg) scale(1.03);
+  border-radius:13px;
+}
+
+/* Modal */
+.overlay{
+  position:fixed; inset:0; background:rgba(6,9,14,0.65); backdrop-filter:blur(2px);
+  display:none; align-items:center; justify-content:center; z-index:1000; padding:20px;
+}
+.overlay.show{display:flex;}
+.modal{
+  background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:26px;
+  width:100%; max-width:420px; max-height:88vh; overflow-y:auto;
+}
+.modal h3{font-family:'Fraunces',serif; margin:0 0 18px; font-size:20px; font-weight:600;}
+.field{margin-bottom:14px;}
+.field label{display:block; font-size:12px; font-weight:600; color:var(--ink-dim); margin-bottom:6px; letter-spacing:.02em;}
+.field input[type=text], .field input[type=date], .field textarea, .field select{
+  width:100%; background:var(--bg-soft); border:1px solid var(--border); color:var(--ink);
+  border-radius:9px; padding:10px 12px; font-family:'Inter',sans-serif; font-size:13.5px; outline:none;
+}
+.field input:focus, .field textarea:focus, .field select:focus{border-color:var(--gold);}
+.field textarea{resize:vertical; min-height:56px;}
+.tag-row{display:flex; gap:8px; flex-wrap:wrap;}
+.tag-choice{
+  padding:7px 12px; border-radius:999px; border:1px solid var(--border); font-size:12px; cursor:pointer;
+  background:var(--bg-soft); color:var(--ink-dim); font-weight:600;
+}
+.tag-choice.active{border-color:var(--chip); color:var(--chip); background:color-mix(in srgb, var(--chip) 12%, transparent);}
+.img-drop{
+  border:1.5px dashed var(--border); border-radius:12px; padding:14px; text-align:center;
+  cursor:pointer; color:var(--ink-faint); font-size:12.5px; position:relative; overflow:hidden;
+}
+.img-drop img{max-width:100%; max-height:120px; border-radius:8px; display:block; margin:0 auto 8px;}
+.img-drop:hover{border-color:var(--gold); color:var(--gold);}
+.modal-actions{display:flex; justify-content:space-between; align-items:center; margin-top:20px; gap:10px;}
+.modal-actions .right{display:flex; gap:8px;}
+
+@media (max-width:480px){
+  .card{width:150px;}
+  .lane{width:200px; min-width:200px;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <span class="eyebrow">Trip Planner</span>
+      <input id="tripTitle" value="Untitled Trip" spellcheck="false">
+      <span class="subtitle">Drag ideas from the board into a day. Click a card to edit it.</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn ghost" id="addDayBtn">+ Day</button>
+      <button class="btn primary" id="addPlaceBtn">+ Idea</button>
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="panel" id="ideaPanel">
+      <p class="panel-title">✷ Idea Board</p>
+      <p class="panel-sub">Everything you might want to do, before it has a date.</p>
+      <svg id="linesLayer"></svg>
+      <div class="hub" id="hubEl">TRIP<br>IDEAS</div>
+      <div class="bubbles dropzone" data-zone="pool" id="poolZone"></div>
+    </div>
+
+    <div class="lanes-wrap">
+      <div class="lanes" id="lanes"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Place Modal -->
+<div class="overlay" id="placeOverlay">
+  <div class="modal">
+    <h3 id="placeModalTitle">Add an idea</h3>
+    <div class="field">
+      <label>Place or activity</label>
+      <input type="text" id="fName" placeholder="e.g. Senso-ji Temple">
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <div class="tag-row" id="tagRow"></div>
+    </div>
+    <div class="field">
+      <label>Note (optional)</label>
+      <textarea id="fNote" placeholder="Opening hours, why you want to go, booking link..."></textarea>
+    </div>
+    <div class="field">
+      <label>Google Maps link (optional)</label>
+      <input type="text" id="fMapLink" placeholder="https://maps.app.goo.gl/...">
+    </div>
+    <div class="field">
+      <label>Website / booking link (optional)</label>
+      <input type="text" id="fLink" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label>Image (optional)</label>
+      <div class="img-drop" id="imgDrop">
+        <div id="imgPreviewWrap"></div>
+        <span id="imgDropLabel">Click to upload a photo</span>
+      </div>
+      <input type="file" id="fImgFile" accept="image/*" style="display:none">
+    </div>
+    <div class="modal-actions">
+      <div class="left">
+        <button class="btn danger ghost small" id="deletePlaceBtn" style="display:none;">Delete</button>
+      </div>
+      <div class="right">
+        <button class="btn ghost small" id="cancelPlaceBtn">Cancel</button>
+        <button class="btn primary small" id="savePlaceBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day Modal -->
+<div class="overlay" id="dayOverlay">
+  <div class="modal">
+    <h3>Add a day</h3>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="fDate">
+    </div>
+    <div class="modal-actions">
+      <div class="left"></div>
+      <div class="right">
+        <button class="btn ghost small" id="cancelDayBtn">Cancel</button>
+        <button class="btn primary small" id="saveDayBtn">Add day</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const TAGS = [
+    {id:'sight', label:'Sight', icon:'📍', color:'#d9a35a'},
+    {id:'food', label:'Food', icon:'🍜', color:'#e2664f'},
+    {id:'stay', label:'Stay', icon:'🛏️', color:'#5aa89a'},
+    {id:'transport', label:'Transport', icon:'🚗', color:'#9a86c9'},
+    {id:'activity', label:'Activity', icon:'🎟️', color:'#7fb3e0'},
+  ];
+  const tagMap = Object.fromEntries(TAGS.map(t=>[t.id,t]));
+
+  let state = {
+    places: {},   // id -> {id,name,note,img,tag}
+    pool: [],     // ids
+    days: [],     // {id, date, items:[ids]}
+  };
+  let uid = 1;
+  const newId = ()=> 'id'+(uid++);
+
+  // ---------- rendering ----------
+  const poolZone = document.getElementById('poolZone');
+  const lanesEl = document.getElementById('lanes');
+  const hubEl = document.getElementById('hubEl');
+  const linesLayer = document.getElementById('linesLayer');
+  const ideaPanel = document.getElementById('ideaPanel');
+
+  function fmtDate(iso){
+    const d = new Date(iso+'T00:00:00');
+    return d.toLocaleDateString(undefined,{month:'short', day:'numeric'});
+  }
+  function fmtWeekday(iso){
+    const d = new Date(iso+'T00:00:00');
+    return d.toLocaleDateString(undefined,{weekday:'long'});
+  }
+
+  function cardHTML(place){
+    const tag = tagMap[place.tag] || TAGS[0];
+    const img = place.img
+      ? `<img class="card-img" src="${place.img}" alt="">`
+      : `<div class="card-noimg">${tag.icon}</div>`;
+    const links = (place.link || place.mapLink) ? `
+        <div class="card-links">
+          ${place.mapLink ? `<button class="card-btn card-link-btn" data-link="${escapeAttr(place.mapLink)}" title="Open in Google Maps">🗺️</button>` : ''}
+          ${place.link ? `<button class="card-btn card-link-btn" data-link="${escapeAttr(place.link)}" title="Open link">🔗</button>` : ''}
+        </div>` : '';
+    return `
+      <div class="card" data-id="${place.id}" style="--tag-color:${tag.color}">
+        <div class="card-actions">
+          <button class="card-btn edit-btn" title="Edit">✎</button>
+        </div>
+        ${img}
+        <div class="card-body">
+          <div class="card-tag">${tag.icon} ${tag.label}</div>
+          <p class="card-name">${escapeHtml(place.name)}</p>
+          ${place.note ? `<p class="card-note">${escapeHtml(place.note)}</p>` : ''}
+          ${links}
+        </div>
+      </div>`;
+  }
+
+  function escapeHtml(s){
+    return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeAttr(s){
+    return escapeHtml(s);
+  }
+
+  function render(){
+    // pool
+    if(state.pool.length === 0){
+      poolZone.innerHTML = `<div class="pool-empty">No ideas yet — add your first place, meal, or activity.</div>`;
+    } else {
+      poolZone.innerHTML = state.pool.map(id => cardHTML(state.places[id])).join('');
+    }
+    // lanes
+    const laneHTML = state.days.map(day => `
+      <div class="lane dropzone" data-zone="day" data-day="${day.id}">
+        <div class="lane-header">
+          <div>
+            <span class="lane-weekday">${fmtWeekday(day.date)}</span>
+            <div class="lane-date">${fmtDate(day.date)}</div>
+          </div>
+          <button class="lane-remove" data-day="${day.id}" title="Remove day">✕</button>
+        </div>
+        <div class="lane-list dropzone" data-zone="day" data-day="${day.id}">
+          ${day.items.length
+            ? day.items.map(id=>cardHTML(state.places[id])).join('')
+            : `<div class="lane-empty">Drag an idea here</div>`}
+        </div>
+      </div>
+    `).join('');
+    lanesEl.innerHTML = laneHTML + `<button class="add-lane" id="addLaneInline">+ Add day</button>`;
+
+    attachAllHandlers();
+    requestAnimationFrame(drawLines);
+  }
+
+  function attachAllHandlers(){
+    document.querySelectorAll('.card').forEach(card=>{
+      card.addEventListener('pointerdown', onCardPointerDown);
+      const editBtn = card.querySelector('.edit-btn');
+      if(editBtn) editBtn.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        openPlaceModal(card.dataset.id);
+      });
+      card.querySelectorAll('.card-link-btn').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          e.stopPropagation();
+          const url = btn.dataset.link;
+          if(url) window.open(url, '_blank', 'noopener');
+        });
+        btn.addEventListener('pointerdown', (e)=> e.stopPropagation());
+      });
+    });
+    document.querySelectorAll('.lane-remove').forEach(btn=>{
+      btn.addEventListener('click', ()=> removeDay(btn.dataset.day));
+    });
+    const addLaneInline = document.getElementById('addLaneInline');
+    if(addLaneInline) addLaneInline.addEventListener('click', openDayModal);
+  }
+
+  // ---------- mindmap connector lines ----------
+  function drawLines(){
+    const panelRect = ideaPanel.getBoundingClientRect();
+    linesLayer.setAttribute('width', panelRect.width);
+    linesLayer.setAttribute('height', panelRect.height);
+    linesLayer.setAttribute('viewBox', `0 0 ${panelRect.width} ${panelRect.height}`);
+    const hubRect = hubEl.getBoundingClientRect();
+    const hx = hubRect.left - panelRect.left + hubRect.width/2;
+    const hy = hubRect.top - panelRect.top + hubRect.height/2;
+    let paths = '';
+    poolZone.querySelectorAll('.card').forEach(card=>{
+      const r = card.getBoundingClientRect();
+      const cx = r.left - panelRect.left + r.width/2;
+      const cy = r.top - panelRect.top;
+      const midY = (hy+cy)/2;
+      paths += `<path d="M ${hx} ${hy} Q ${hx} ${midY} ${cx} ${cy}" />`;
+    });
+    linesLayer.innerHTML = paths;
+  }
+  window.addEventListener('resize', ()=> requestAnimationFrame(drawLines));
+
+  // ---------- state ops ----------
+  function findLocation(placeId){
+    if(state.pool.includes(placeId)) return {type:'pool'};
+    for(const day of state.days){
+      if(day.items.includes(placeId)) return {type:'day', dayId: day.id};
+    }
+    return null;
+  }
+  function removeFromCurrentLocation(placeId){
+    const loc = findLocation(placeId);
+    if(!loc) return;
+    if(loc.type === 'pool'){
+      state.pool = state.pool.filter(id=>id!==placeId);
+    } else {
+      const day = state.days.find(d=>d.id===loc.dayId);
+      day.items = day.items.filter(id=>id!==placeId);
+    }
+  }
+  function moveItem(placeId, targetZone, targetDayId, index){
+    removeFromCurrentLocation(placeId);
+    let list;
+    if(targetZone === 'pool') list = state.pool;
+    else list = state.days.find(d=>d.id===targetDayId).items;
+    if(index == null || index > list.length) index = list.length;
+    list.splice(index, 0, placeId);
+  }
+  function removeDay(dayId){
+    const day = state.days.find(d=>d.id===dayId);
+    if(!day) return;
+    state.pool.push(...day.items);
+    state.days = state.days.filter(d=>d.id!==dayId);
+    render();
+  }
+  function deletePlace(placeId){
+    removeFromCurrentLocation(placeId);
+    delete state.places[placeId];
+    render();
+  }
+
+  // ---------- drag & drop (pointer-based, works on touch + mouse) ----------
+  let dragCtx = null;
+
+  function onCardPointerDown(e){
+    if(e.target.closest('.card-btn')) return;
+    if(e.button !== undefined && e.button !== 0 && e.pointerType==='mouse') return;
+    const card = e.currentTarget;
+    const placeId = card.dataset.id;
+    const rect = card.getBoundingClientRect();
+
+    const ghost = card.cloneNode(true);
+    ghost.classList.add('ghost');
+    ghost.style.width = rect.width+'px';
+    ghost.style.left = rect.left+'px';
+    ghost.style.top = rect.top+'px';
+    ghost.querySelectorAll('.card-actions').forEach(el=>el.remove());
+    document.body.appendChild(ghost);
+
+    card.classList.add('dragging-source');
+
+    dragCtx = {
+      placeId, card, ghost,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      moved:false,
+    };
+
+    card.setPointerCapture(e.pointerId);
+    card.addEventListener('pointermove', onCardPointerMove);
+    card.addEventListener('pointerup', onCardPointerUp);
+    card.addEventListener('pointercancel', onCardPointerUp);
+  }
+
+  function onCardPointerMove(e){
+    if(!dragCtx) return;
+    dragCtx.moved = true;
+    dragCtx.ghost.style.left = (e.clientX - dragCtx.offsetX) + 'px';
+    dragCtx.ghost.style.top = (e.clientY - dragCtx.offsetY) + 'px';
+
+    document.querySelectorAll('.dropzone').forEach(z=>z.classList.remove('drag-over'));
+    dragCtx.ghost.style.display='none';
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    dragCtx.ghost.style.display='';
+    const zone = under && under.closest('.dropzone');
+    if(zone){
+      zone.classList.add('drag-over');
+      const laneWrap = zone.closest('.lane');
+      if(laneWrap) laneWrap.classList.add('drag-over');
+    }
+  }
+
+  function onCardPointerUp(e){
+    if(!dragCtx) return;
+    const {placeId, card, ghost} = dragCtx;
+    card.removeEventListener('pointermove', onCardPointerMove);
+    card.removeEventListener('pointerup', onCardPointerUp);
+    card.removeEventListener('pointercancel', onCardPointerUp);
+    document.querySelectorAll('.dropzone').forEach(z=>z.classList.remove('drag-over'));
+    document.querySelectorAll('.lane').forEach(z=>z.classList.remove('drag-over'));
+
+    if(!dragCtx.moved){
+      // treat as click -> open edit
+      ghost.remove();
+      card.classList.remove('dragging-source');
+      dragCtx = null;
+      openPlaceModal(placeId);
+      return;
+    }
+
+    ghost.style.display='none';
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    ghost.remove();
+    card.classList.remove('dragging-source');
+
+    const zone = under && under.closest('.dropzone');
+    if(zone){
+      const targetZone = zone.dataset.zone;
+      const targetDayId = zone.dataset.day;
+      // compute insertion index based on Y position among existing cards in that zone
+      const siblings = Array.from(zone.querySelectorAll(':scope > .card'));
+      let index = siblings.length;
+      for(let i=0;i<siblings.length;i++){
+        const r = siblings[i].getBoundingClientRect();
+        if(e.clientY < r.top + r.height/2){ index = i; break; }
+      }
+      moveItem(placeId, targetZone, targetDayId, index);
+      render();
+    }
+    dragCtx = null;
+  }
+
+  // ---------- Place modal ----------
+  const placeOverlay = document.getElementById('placeOverlay');
+  const fName = document.getElementById('fName');
+  const fNote = document.getElementById('fNote');
+  const fLink = document.getElementById('fLink');
+  const fMapLink = document.getElementById('fMapLink');
+  const fImgFile = document.getElementById('fImgFile');
+  const imgDrop = document.getElementById('imgDrop');
+  const imgPreviewWrap = document.getElementById('imgPreviewWrap');
+  const imgDropLabel = document.getElementById('imgDropLabel');
+  const tagRow = document.getElementById('tagRow');
+  const deletePlaceBtn = document.getElementById('deletePlaceBtn');
+  const placeModalTitle = document.getElementById('placeModalTitle');
+
+  let editingPlaceId = null;
+  let pendingImg = null;
+  let pendingTag = TAGS[0].id;
+
+  tagRow.innerHTML = TAGS.map(t=>`<div class="tag-choice" data-tag="${t.id}" style="--chip:${t.color}">${t.icon} ${t.label}</div>`).join('');
+  tagRow.addEventListener('click', e=>{
+    const el = e.target.closest('.tag-choice');
+    if(!el) return;
+    pendingTag = el.dataset.tag;
+    refreshTagRow();
+  });
+  function refreshTagRow(){
+    tagRow.querySelectorAll('.tag-choice').forEach(el=>{
+      el.classList.toggle('active', el.dataset.tag === pendingTag);
+    });
+  }
+
+  function openPlaceModal(placeId){
+    editingPlaceId = placeId || null;
+    if(placeId){
+      const p = state.places[placeId];
+      placeModalTitle.textContent = 'Edit idea';
+      fName.value = p.name;
+      fNote.value = p.note || '';
+      fLink.value = p.link || '';
+      fMapLink.value = p.mapLink || '';
+      pendingImg = p.img || null;
+      pendingTag = p.tag || TAGS[0].id;
+      deletePlaceBtn.style.display = '';
+    } else {
+      placeModalTitle.textContent = 'Add an idea';
+      fName.value = '';
+      fNote.value = '';
+      fLink.value = '';
+      fMapLink.value = '';
+      pendingImg = null;
+      pendingTag = TAGS[0].id;
+      deletePlaceBtn.style.display = 'none';
+    }
+    refreshTagRow();
+    refreshImgPreview();
+    placeOverlay.classList.add('show');
+    setTimeout(()=>fName.focus(), 50);
+  }
+  function closePlaceModal(){
+    placeOverlay.classList.remove('show');
+    editingPlaceId = null;
+  }
+  function refreshImgPreview(){
+    if(pendingImg){
+      imgPreviewWrap.innerHTML = `<img src="${pendingImg}">`;
+      imgDropLabel.textContent = 'Click to change photo';
+    } else {
+      imgPreviewWrap.innerHTML = '';
+      imgDropLabel.textContent = 'Click to upload a photo';
+    }
+  }
+  imgDrop.addEventListener('click', ()=> fImgFile.click());
+  fImgFile.addEventListener('change', ()=>{
+    const file = fImgFile.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const maxW = 480;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        pendingImg = canvas.toDataURL('image/jpeg', 0.82);
+        refreshImgPreview();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('addPlaceBtn').addEventListener('click', ()=>openPlaceModal(null));
+  document.getElementById('cancelPlaceBtn').addEventListener('click', closePlaceModal);
+  placeOverlay.addEventListener('click', (e)=>{ if(e.target===placeOverlay) closePlaceModal(); });
+
+  document.getElementById('savePlaceBtn').addEventListener('click', ()=>{
+    const name = fName.value.trim();
+    if(!name){ fName.focus(); return; }
+    const link = fLink.value.trim();
+    const mapLink = fMapLink.value.trim();
+    if(editingPlaceId){
+      const p = state.places[editingPlaceId];
+      p.name = name; p.note = fNote.value.trim(); p.img = pendingImg; p.tag = pendingTag;
+      p.link = link; p.mapLink = mapLink;
+    } else {
+      const id = newId();
+      state.places[id] = {id, name, note: fNote.value.trim(), img: pendingImg, tag: pendingTag, link, mapLink};
+      state.pool.push(id);
+    }
+    closePlaceModal();
+    render();
+  });
+  deletePlaceBtn.addEventListener('click', ()=>{
+    if(editingPlaceId) deletePlace(editingPlaceId);
+    closePlaceModal();
+  });
+
+  // ---------- Day modal ----------
+  const dayOverlay = document.getElementById('dayOverlay');
+  const fDate = document.getElementById('fDate');
+  function openDayModal(){
+    fDate.value = '';
+    dayOverlay.classList.add('show');
+    setTimeout(()=>fDate.focus(), 50);
+  }
+  function closeDayModal(){ dayOverlay.classList.remove('show'); }
+  document.getElementById('addDayBtn').addEventListener('click', openDayModal);
+  document.getElementById('cancelDayBtn').addEventListener('click', closeDayModal);
+  dayOverlay.addEventListener('click', (e)=>{ if(e.target===dayOverlay) closeDayModal(); });
+  document.getElementById('saveDayBtn').addEventListener('click', ()=>{
+    if(!fDate.value) { fDate.focus(); return; }
+    if(state.days.some(d=>d.date === fDate.value)){
+      closeDayModal();
+      return;
+    }
+    state.days.push({id:newId(), date: fDate.value, items:[]});
+    state.days.sort((a,b)=> a.date.localeCompare(b.date));
+    closeDayModal();
+    render();
+  });
+
+  // ---------- seed with a couple of example ideas so board isn't empty ----------
+  (function seed(){
+    const s1 = newId(), s2 = newId(), s3 = newId();
+    state.places[s1] = {id:s1, name:'Add your first idea', note:'Click here to edit or delete this sample card.', img:null, tag:'sight'};
+    state.pool.push(s1);
+  })();
+
+  render();
+})();
+</script>
+</body>
+</html>
